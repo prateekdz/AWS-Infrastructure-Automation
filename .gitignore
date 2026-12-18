@@ -1,0 +1,14 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+*.auto.tfvars
+terraform.tfvars
+bootstrap/terraform.tfvars
+.env
+.env.*
+*.pem
+*.key

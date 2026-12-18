@@ -1,0 +1,89 @@
+variable "aws_region" {
+  description = "AWS region in which to deploy the infrastructure."
+  type        = string
+  default     = "us-east-1"
+}
+
+variable "environment" {
+  description = "Deployment environment name."
+  type        = string
+  default     = "dev"
+
+  validation {
+    condition     = can(regex("^[a-z0-9-]{2,20}$", var.environment))
+    error_message = "environment must contain only lowercase letters, numbers, and hyphens (2-20 characters)."
+  }
+}
+
+variable "project_name" {
+  description = "Project name used for naming and tagging."
+  type        = string
+  default     = "aws-infra"
+
+  validation {
+    condition     = can(regex("^[a-z0-9-]{3,30}$", var.project_name))
+    error_message = "project_name must contain only lowercase letters, numbers, and hyphens (3-30 characters)."
+  }
+}
+
+variable "vpc_cidr" {
+  description = "IPv4 CIDR block for the custom VPC."
+  type        = string
+  default     = "10.20.0.0/16"
+
+  validation {
+    condition     = can(cidrhost(var.vpc_cidr, 0))
+    error_message = "vpc_cidr must be a valid IPv4 CIDR block."
+  }
+}
+
+variable "public_subnet_cidrs" {
+  description = "Exactly two public subnet CIDR blocks."
+  type        = list(string)
+  default     = ["10.20.1.0/24", "10.20.2.0/24"]
+
+  validation {
+    condition     = length(var.public_subnet_cidrs) == 2
+    error_message = "public_subnet_cidrs must contain exactly two CIDR blocks."
+  }
+}
+
+variable "instance_type" {
+  description = "EC2 instance type."
+  type        = string
+  default     = "t3.micro"
+}
+
+variable "ami_id" {
+  description = "Optional AMI ID. Leave empty to discover the latest Amazon Linux 2023 AMI."
+  type        = string
+  default     = ""
+}
+
+variable "allowed_ssh_cidr" {
+  description = "CIDR allowed to reach SSH when SSH is enabled."
+  type        = string
+  default     = "0.0.0.0/32"
+
+  validation {
+    condition     = can(cidrhost(var.allowed_ssh_cidr, 0))
+    error_message = "allowed_ssh_cidr must be a valid IPv4 CIDR block."
+  }
+}
+
+variable "enable_ssh" {
+  description = "Whether to create an SSH ingress rule."
+  type        = bool
+  default     = false
+}
+
+variable "bucket_name_prefix" {
+  description = "Prefix for the private application S3 bucket name."
+  type        = string
+  default     = "aws-infra-app"
+
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9-]{1,35}$", var.bucket_name_prefix))
+    error_message = "bucket_name_prefix must be 2-36 characters and use lowercase letters, numbers, and hyphens."
+  }
+}
