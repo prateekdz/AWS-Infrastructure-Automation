@@ -82,7 +82,7 @@ terraform apply
 terraform output
 ```
 
-Set `github_owner`, `github_repository`, `deployment_branch`, and `state_bucket_name` in `terraform.tfvars`. Do not commit that file.
+Set `github_owner`, `github_owner_id`, `github_repository`, `github_repository_id`, `deployment_branch`, and `state_bucket_name` in `terraform.tfvars`. GitHub's immutable OIDC subject includes the owner and repository numeric IDs; the example values correspond to this repository. Do not commit `terraform.tfvars`.
 
 The bootstrap creates:
 

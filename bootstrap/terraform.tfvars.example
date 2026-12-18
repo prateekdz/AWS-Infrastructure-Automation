@@ -1,6 +1,8 @@
 aws_region               = "us-east-1"
 github_owner             = "prateekdz"
+github_owner_id          = "142202659"
 github_repository        = "AWS-Infrastructure-Automation-Using-Terraform-GitHub-Actions-"
+github_repository_id     = "1502075421"
 deployment_branch        = "main"
 state_bucket_name        = "prateekdz-aws-infra-tfstate-2026"
 github_actions_role_name = "github-actions-terraform"
