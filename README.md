@@ -199,7 +199,7 @@ After apply, the workflow runs `terraform/scripts/validate-infrastructure.sh`. I
 
 ## Live evidence
 
-The latest infrastructure deployment is recorded in [workflow run #9](https://github.com/prateekdz/AWS-Infrastructure-Automation-Using-Terraform-GitHub-Actions-/actions/runs/50465739008). The current application URL returned HTTP 200.
+The latest infrastructure deployment is recorded in [workflow run #9](https://github.com/prateekdz/AWS-Infrastructure-Automation-Using-Terraform-GitHub-Actions-/actions/runs/50465739008). A successful no-change workflow verification is recorded in [run #12](https://github.com/prateekdz/AWS-Infrastructure-Automation-Using-Terraform-GitHub-Actions-/actions/runs/50469670230). The current application URL returned HTTP 200.
 
 ### Application
 
