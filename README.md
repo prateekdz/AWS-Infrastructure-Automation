@@ -49,15 +49,19 @@ terraform/
   modules/compute/
   scripts/validate-infrastructure.sh
 docs/
-screenshots-original/
 screenshots/
+  application/
+  aws/
+  deployment/
+  infrastructure/
+  validation/
 ```
 
 ## Prerequisites
 
 - AWS account with permission to create VPC, EC2, IAM, S3, and OIDC resources.
 - GitHub repository administration permissions.
-- Terraform 1.17 or a compatible 1.x release.
+- Terraform 1.10 or later (the GitHub Actions workflow uses 1.17.3).
 - AWS CLI version 2.
 - GitHub Actions enabled.
 
@@ -67,7 +71,7 @@ No AWS access keys are required for GitHub Actions when OIDC is configured.
 
 Choose an AWS region and a globally unique S3 state bucket name. Record the GitHub organization or account owner and repository name.
 
-The EC2 role does not need S3 access. The web server receives only EC2 tag read permission. SSH is disabled by default.
+The EC2 role has no AWS API permissions because the web server does not call AWS APIs. SSH is disabled by default.
 
 ## 2. Bootstrap remote state and GitHub OIDC
 
@@ -88,7 +92,7 @@ The bootstrap creates:
 
 - The encrypted, versioned, private state S3 bucket.
 - The GitHub OIDC provider.
-- A restricted GitHub Actions IAM role.
+- A GitHub Actions OIDC role for Terraform provisioning.
 - A bootstrap IAM policy for Terraform operations.
 
 Copy `github_actions_role_arn` and `state_bucket_name` to GitHub Secrets/Variables.
@@ -107,10 +111,10 @@ Repository variable:
 - `AWS_REGION`: AWS region, for example `us-east-1`.
 - `TF_STATE_KEY`: for example `project/aws-infrastructure.tfstate`.
 
-Configure repository Actions permission to allow read/write OIDC. The workflow uses:
+Enable GitHub Actions OIDC for the repository. The workflow grants:
 
-- `permissions: contents: read`
-- `permissions: id-token: write`
+- `contents: read` at workflow scope.
+- `id-token: write` only to the plan and apply jobs.
 
 ## 4. Initialize and migrate Terraform state
 
@@ -149,7 +153,7 @@ The workflow in `.github/workflows/terraform.yml`:
 10. Applies only `tfplan`.
 11. Displays outputs and runs infrastructure validation.
 
-Pull requests run validation/planning only. The apply job does not run for pull requests. Fork pull requests are excluded from AWS credential assumption.
+Pull requests run formatting, shell syntax checks, and offline Terraform validation without AWS credentials. Only pushes to `main` and manual runs from `main` can assume the deployment role, create a plan, or reach the approval-gated apply job.
 
 ## Variables
 
@@ -213,7 +217,7 @@ Do not claim deployment success until this URL returns HTTP 200.
 - EC2 root EBS storage is encrypted.
 - IMDSv2 is required.
 - SSH is disabled by default.
-- EC2 receives no S3 permissions.
+- The EC2 role has no AWS API permissions.
 - GitHub Actions authenticates by OIDC.
 - GitHub OIDC trust is restricted to the repository and deployment branch/environment.
 - The Terraform plan artifact is retained only for seven days.
@@ -251,4 +255,4 @@ Do not run the bootstrap destroy while Terraform state is still required.
 
 ## Submission evidence
 
-Use [docs/evidence-checklist.md](docs/evidence-checklist.md) to record screenshots and logs. Original screenshots belong in `screenshots-original/`; renamed reviewed evidence belongs in `screenshots/`. No fake screenshots or deployment claims are included.
+Use [docs/evidence-checklist.md](docs/evidence-checklist.md) to record screenshots and logs. Reviewed evidence is grouped under `screenshots/application/`, `screenshots/aws/`, `screenshots/deployment/`, `screenshots/infrastructure/`, and `screenshots/validation/`. Original screenshots are not retained in the repository. No fake screenshots or deployment claims are included.

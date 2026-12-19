@@ -6,6 +6,6 @@ The root Terraform configuration delegates networking to `terraform/modules/netw
 - Both subnets receive public IPs and route through the Internet Gateway.
 - The EC2 instance is placed in the first subnet.
 - A public Elastic IP is associated with the EC2 instance.
-- The security group allows HTTP from the internet and SSH only if explicitly enabled.
-- The EC2 role has a small inline EC2 describe-tags policy; it has no S3 access.
+- The security group allows inbound HTTP from the internet, optional restricted SSH, and outbound HTTP/HTTPS only.
+- The EC2 role has no permissions policy because the web server does not call AWS APIs.
 - The remote state bucket and GitHub OIDC role are created by the separate bootstrap configuration.

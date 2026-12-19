@@ -40,7 +40,7 @@ output "elastic_ip" {
 
 output "application_url" {
   description = "HTTP URL for the Nginx landing page."
-  value       = "http://${module.compute.public_ip}"
+  value       = "http://${module.compute.elastic_ip}"
 }
 
 output "s3_bucket_name" {

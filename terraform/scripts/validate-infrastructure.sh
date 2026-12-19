@@ -35,7 +35,35 @@ test "$instance_state" = "running"
 associated_instance="$(aws ec2 describe-addresses --region "$region" --public-ips "$elastic_ip" --query 'Addresses[0].InstanceId' --output text)"
 test "$associated_instance" = "$ec2_instance_id"
 
-aws ec2 describe-security-groups --region "$region" --group-ids "$(terraform output -raw security_group_id)" >/dev/null
+security_group="$(aws ec2 describe-security-groups --region "$region" --group-ids "$(terraform output -raw security_group_id)" --query 'SecurityGroups[0]' --output json)"
+python3 - "$security_group" <<'PY'
+import json, sys
+
+group = json.loads(sys.argv[1])
+ingress = group["IpPermissions"]
+egress = group["IpPermissionsEgress"]
+
+assert ingress and all(
+    rule["IpProtocol"] == "tcp"
+    and rule.get("FromPort") == rule.get("ToPort")
+    and rule.get("FromPort") in (22, 80)
+    for rule in ingress
+)
+assert any(rule.get("FromPort") == 80 for rule in ingress)
+assert all(
+    rule.get("FromPort") != 22
+    or all(item["CidrIp"] != "0.0.0.0/0" for item in rule["IpRanges"])
+    for rule in ingress
+)
+
+assert sorted((rule["FromPort"], rule["ToPort"]) for rule in egress) == [(80, 80), (443, 443)]
+assert all(
+    rule["IpProtocol"] == "tcp"
+    and len(rule["IpRanges"]) == 1
+    and rule["IpRanges"][0]["CidrIp"] == "0.0.0.0/0"
+    for rule in egress
+)
+PY
 
 aws iam get-role --role-name "$iam_role_name" >/dev/null
 aws iam get-instance-profile --instance-profile-name "$iam_instance_profile_name" >/dev/null

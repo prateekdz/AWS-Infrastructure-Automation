@@ -125,12 +125,11 @@ data "aws_iam_policy_document" "github_trust" {
     }
 
     condition {
-      test     = "StringLike"
+      test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
       values = [
         "repo:${var.github_owner}@${var.github_owner_id}/${var.github_repository}@${var.github_repository_id}:ref:refs/heads/${var.deployment_branch}",
-        "repo:${var.github_owner}@${var.github_owner_id}/${var.github_repository}@${var.github_repository_id}:environment:production",
-        "repo:${var.github_owner}@${var.github_owner_id}/${var.github_repository}@${var.github_repository_id}:pull_request"
+        "repo:${var.github_owner}@${var.github_owner_id}/${var.github_repository}@${var.github_repository_id}:environment:production"
       ]
     }
   }
@@ -168,7 +167,6 @@ data "aws_iam_policy_document" "github_actions" {
     effect = "Allow"
     actions = [
       "ec2:*",
-      "elasticloadbalancing:Describe*",
       "iam:CreateRole",
       "iam:DeleteRole",
       "iam:GetRole",
