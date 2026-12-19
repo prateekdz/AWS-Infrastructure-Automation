@@ -197,6 +197,22 @@ terraform -chdir=terraform plan
 
 After apply, the workflow runs `terraform/scripts/validate-infrastructure.sh`. It verifies the VPC, two public subnets, Internet Gateway attachment, EC2 running state, Elastic IP association, security group, IAM role, S3 bucket, versioning, encryption, public access blocking, and HTTP landing-page response.
 
+## Live evidence
+
+The latest infrastructure deployment is recorded in [workflow run #9](https://github.com/prateekdz/AWS-Infrastructure-Automation-Using-Terraform-GitHub-Actions-/actions/runs/50465739008). The current application URL returned HTTP 200.
+
+### Application
+
+<p align="center">
+  <img src="screenshots/application/nginx-page.png" alt="Live AWS Infrastructure Automation landing page" width="960">
+</p>
+
+### GitHub Actions deployment
+
+<p align="center">
+  <img src="screenshots/deployment/github-actions-success.png" alt="Successful Terraform plan, approval, apply, and validation workflow" width="960">
+</p>
+
 ## EC2 and Nginx
 
 The separate `userdata.sh` updates Amazon Linux, installs Nginx, enables it at boot, creates a responsive landing page, and starts Nginx. It does not print or store credentials.
@@ -219,7 +235,7 @@ The live URL returned HTTP 200 and passed the workflow's post-apply infrastructu
 - SSH is disabled by default.
 - The EC2 role has no AWS API permissions.
 - GitHub Actions authenticates by OIDC.
-- Source GitHub OIDC trust is restricted to the repository and deployment branch/environment; this source change has not yet been applied to the AWS role.
+- The live GitHub Actions role trust was verified to restrict the OIDC audience and subject to this repository's `main` branch or `production` environment.
 - The Terraform plan artifact is retained only for seven days.
 - The plan is applied only after environment approval.
 - `*.tfstate`, plan files, private keys, and environment files are ignored.
