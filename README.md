@@ -2,6 +2,10 @@
 
 This repository implements a reusable AWS infrastructure deployment using Terraform and GitHub Actions. It provisions a public Nginx web server and private supporting resources while using OIDC, encrypted remote state, and a required production approval.
 
+## Problem statement
+
+Provisioning the same network, compute, and storage resources by hand is difficult to reproduce and review. This project describes those resources as Terraform and uses a gated GitHub Actions workflow so changes can be validated and reviewed before they are applied.
+
 ## Project overview
 
 The deployment creates:
@@ -30,6 +34,14 @@ flowchart LR
     P -->|Apply| AWS
     AWS --> S3[Private S3 State / Application Buckets]
 ```
+
+## Technologies
+
+- Terraform manages the AWS resources and reusable networking and compute modules.
+- GitHub Actions runs formatting, validation, planning, approval, apply, and post-deployment checks.
+- GitHub OIDC provides short-lived AWS credentials without repository-stored access keys.
+- Amazon S3 stores encrypted, versioned Terraform state and the private application bucket.
+- Amazon EC2, VPC, IAM, and Nginx host the HTTP landing page.
 
 ## Repository structure
 
@@ -66,6 +78,17 @@ screenshots/
 - GitHub Actions enabled.
 
 No AWS access keys are required for GitHub Actions when OIDC is configured.
+
+## Installation
+
+Clone the repository and enter its directory:
+
+```powershell
+git clone https://github.com/prateekdz/AWS-Infrastructure-Automation-Using-Terraform-GitHub-Actions-.git
+cd AWS-Infrastructure-Automation-Using-Terraform-GitHub-Actions-
+```
+
+The project has no application package dependencies to install. Terraform providers are resolved from the committed lock files during `terraform init`.
 
 ## 1. Prepare the AWS account
 
@@ -116,6 +139,8 @@ Enable GitHub Actions OIDC for the repository. The workflow grants:
 - `contents: read` at workflow scope.
 - `id-token: write` only to the plan and apply jobs.
 
+For local runs, create `bootstrap/terraform.tfvars` and `terraform/terraform.tfvars` from their `.example` files. The GitHub workflow instead reads `AWS_ROLE_ARN` and `TF_STATE_BUCKET` from repository secrets, and `AWS_REGION` and `TF_STATE_KEY` from repository variables. Do not put credentials in either tfvars file.
+
 ## 4. Initialize and migrate Terraform state
 
 Copy the example variables:
@@ -123,8 +148,9 @@ Copy the example variables:
 ```powershell
 cd terraform
 copy terraform.tfvars.example terraform.tfvars
+$env:TF_STATE_BUCKET = (terraform -chdir=../bootstrap output -raw state_bucket_name)
 terraform init `
-  -backend-config="bucket=YOUR_STATE_BUCKET" `
+  -backend-config="bucket=$env:TF_STATE_BUCKET" `
   -backend-config="key=project/aws-infrastructure.tfstate" `
   -backend-config="region=us-east-1" `
   -backend-config="encrypt=true" `
@@ -153,7 +179,7 @@ The workflow in `.github/workflows/terraform.yml`:
 10. Applies only `tfplan`.
 11. Displays outputs and runs infrastructure validation.
 
-Pull requests run formatting, shell syntax checks, and offline Terraform validation without AWS credentials. Only pushes to `main` and manual runs from `main` can assume the deployment role, create a plan, or reach the approval-gated apply job.
+Pull requests run formatting, shell syntax checks, offline Terraform validation, and mocked input tests without AWS credentials. Only pushes to `main` and manual runs from `main` can assume the deployment role, create a plan, or reach the approval-gated apply job.
 
 ## Variables
 
@@ -174,17 +200,20 @@ Pull requests run formatting, shell syntax checks, and offline Terraform validat
 
 The root module exposes VPC ID, subnet IDs, Internet Gateway ID, route table ID, security group ID, EC2 instance ID, Elastic IP, application URL, S3 bucket name, IAM role name, and IAM instance profile name.
 
-## Local validation
+## Testing and local validation
 
 ```powershell
 terraform fmt -recursive
 terraform fmt -check -recursive
 terraform -chdir=terraform init -backend=false
 terraform -chdir=terraform validate
+terraform -chdir=terraform test
 terraform -chdir=bootstrap init -backend=false
 terraform -chdir=bootstrap validate
 bash -n terraform/modules/compute/userdata.sh terraform/scripts/validate-infrastructure.sh
 ```
+
+The Terraform tests use mocked providers and check valid defaults plus invalid VPC, subnet, and S3 bucket-name inputs without creating AWS resources.
 
 A live plan is possible only after AWS authentication and backend bootstrap:
 
@@ -195,11 +224,11 @@ terraform -chdir=terraform plan
 
 ## Live infrastructure validation
 
-After apply, the workflow runs `terraform/scripts/validate-infrastructure.sh`. It verifies the VPC, two public subnets, Internet Gateway attachment, EC2 running state, Elastic IP association, security group, IAM role, S3 bucket, versioning, encryption, public access blocking, and HTTP landing-page response.
+After apply, the workflow runs `terraform/scripts/validate-infrastructure.sh`. It verifies the VPC, two public subnets, Internet Gateway attachment and route, EC2 running state, Elastic IP association, IPv4-only security group rules, EC2 role trust and permissions, instance profile membership, S3 versioning, AES256 encryption, ownership controls, public access blocking, and HTTP landing-page response. The stricter checks were added after run #14; they need a subsequent successful workflow run before being claimed as live-validated.
 
 ## Live evidence
 
-The latest infrastructure deployment is recorded in [workflow run #9](https://github.com/prateekdz/AWS-Infrastructure-Automation-Using-Terraform-GitHub-Actions-/actions/runs/50465739008). A successful no-change workflow verification is recorded in [run #12](https://github.com/prateekdz/AWS-Infrastructure-Automation-Using-Terraform-GitHub-Actions-/actions/runs/50469670230). The current application URL returned HTTP 200.
+The latest successful workflow is [run #14](https://github.com/prateekdz/AWS-Infrastructure-Automation-Using-Terraform-GitHub-Actions-/actions/runs/50471850506). It passed formatting, validation, planning, production approval, apply, outputs, and infrastructure validation. The reviewed plan had no infrastructure changes. The application at `http://34.225.85.91` returned HTTP 200. This run predates the current validator refinements.
 
 ### Application
 
@@ -213,17 +242,19 @@ The latest infrastructure deployment is recorded in [workflow run #9](https://gi
   <img src="screenshots/deployment/github-actions-success.png" alt="Successful Terraform plan, approval, apply, and validation workflow" width="960">
 </p>
 
+The committed workflow source on `main` is shown across five consecutive 1920×1080 captures: [part 1](screenshots/deployment/github-actions-workflow.png), [part 2](screenshots/deployment/github-actions-workflow-part-02.png), [part 3](screenshots/deployment/github-actions-workflow-part-03.png), [part 4](screenshots/deployment/github-actions-workflow-part-04.png), and [part 5](screenshots/deployment/github-actions-workflow-part-05.png). These captures document the remote source at commit `a7695d4`; they do not include uncommitted local edits.
+
 ## EC2 and Nginx
 
 The separate `userdata.sh` updates Amazon Linux, installs Nginx, enables it at boot, creates a responsive landing page, and starts Nginx. It does not print or store credentials.
 
-Current deployment (workflow run [#9](https://github.com/prateekdz/AWS-Infrastructure-Automation-Using-Terraform-GitHub-Actions-/actions/runs/50465739008)):
+Current deployment, last verified by workflow run [#14](https://github.com/prateekdz/AWS-Infrastructure-Automation-Using-Terraform-GitHub-Actions-/actions/runs/50471850506):
 
 ```text
 http://34.225.85.91
 ```
 
-The live URL returned HTTP 200 and passed the workflow's post-apply infrastructure validation on 2026-12-19. The Elastic IP may change if the infrastructure is destroyed and recreated.
+The live URL returned HTTP 200 and passed the workflow's post-apply infrastructure validation on 2026-12-19. Run #14 reviewed a no-change plan before approval and apply. The Elastic IP may change if the infrastructure is destroyed and recreated.
 
 ## Security
 
@@ -245,6 +276,14 @@ The live URL returned HTTP 200 and passed the workflow's post-apply infrastructu
 ## Cost considerations
 
 This project is intended to use low-cost resources: EC2, an Elastic IP, and S3 storage. EC2 and Elastic IP charges depend on account and region. NAT Gateways and load balancers are intentionally avoided. AWS Free Tier eligibility and current pricing must be checked in the AWS account.
+
+## Limitations and future improvements
+
+- The bootstrap deployment policy still grants broad EC2, S3, and IAM permissions. An Autopilot baseline was generated from the original creation plan, but it still contains broad resource scopes and does not prove complete lifecycle coverage; it was not adopted.
+- The application is a single HTTP EC2 instance without a load balancer, automatic scaling, managed TLS, or high availability.
+- The production environment currently permits reviewer self-approval and administrator bypass; independent approval requires changing those settings.
+- Fourteen retained evidence images are historical or below the requested resolution. Fresh AWS Console captures remain blocked by missing describe permissions and the embedded browser's effective viewport; see the evidence checklist.
+- Follow-up work should include a fully reviewed least-privilege deployment policy, independent approval controls, HTTPS with a managed certificate, and refreshed authentic AWS Console evidence.
 
 ## Cleanup
 
@@ -273,4 +312,4 @@ Do not run the bootstrap destroy while Terraform state is still required.
 
 ## Submission evidence
 
-Use [docs/evidence-checklist.md](docs/evidence-checklist.md) to record screenshots and logs. Reviewed evidence is grouped under `screenshots/application/`, `screenshots/aws/`, `screenshots/deployment/`, `screenshots/infrastructure/`, and `screenshots/validation/`. Original screenshots are not retained in the repository. No fake screenshots or deployment claims are included.
+Use [docs/evidence-checklist.md](docs/evidence-checklist.md) to review the evidence and its limits. The repository contains 23 screenshots; nine are 1920×1080. The successful workflow capture and five-part workflow source sequence show current committed GitHub evidence; the obsolete cropped artifact image was removed. AWS Console evidence remains subject to the limitations recorded in the checklist. No fake screenshots or deployment claims are included.

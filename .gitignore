@@ -6,6 +6,7 @@ tfplan
 crash.log
 crash.*.log
 *.auto.tfvars
+*.tfvars.json
 terraform.tfvars
 bootstrap/terraform.tfvars
 .env

@@ -10,8 +10,8 @@ variable "environment" {
   default     = "dev"
 
   validation {
-    condition     = can(regex("^[a-z0-9-]{2,20}$", var.environment))
-    error_message = "environment must contain only lowercase letters, numbers, and hyphens (2-20 characters)."
+    condition     = can(regex("^[a-z0-9][a-z0-9-]{0,18}[a-z0-9]$", var.environment))
+    error_message = "environment must be 2-20 characters, start and end with a lowercase letter or number, and contain only lowercase letters, numbers, and hyphens."
   }
 }
 
@@ -32,7 +32,7 @@ variable "vpc_cidr" {
   default     = "10.20.0.0/16"
 
   validation {
-    condition     = can(cidrhost(var.vpc_cidr, 0))
+    condition     = can(cidrnetmask(var.vpc_cidr))
     error_message = "vpc_cidr must be a valid IPv4 CIDR block."
   }
 }
@@ -43,8 +43,8 @@ variable "public_subnet_cidrs" {
   default     = ["10.20.1.0/24", "10.20.2.0/24"]
 
   validation {
-    condition     = length(var.public_subnet_cidrs) == 2
-    error_message = "public_subnet_cidrs must contain exactly two CIDR blocks."
+    condition     = length(var.public_subnet_cidrs) == 2 && length(toset(var.public_subnet_cidrs)) == 2 && alltrue([for cidr in var.public_subnet_cidrs : can(cidrnetmask(cidr))])
+    error_message = "public_subnet_cidrs must contain exactly two unique, valid IPv4 CIDR blocks."
   }
 }
 
@@ -83,7 +83,7 @@ variable "bucket_name_prefix" {
   default     = "aws-infra-app"
 
   validation {
-    condition     = can(regex("^[a-z0-9][a-z0-9-]{1,35}$", var.bucket_name_prefix))
-    error_message = "bucket_name_prefix must be 2-36 characters and use lowercase letters, numbers, and hyphens."
+    condition     = can(regex("^[a-z0-9][a-z0-9-]{0,34}[a-z0-9]$", var.bucket_name_prefix)) && length(var.bucket_name_prefix) + length(var.environment) + 10 <= 63
+    error_message = "bucket_name_prefix must start and end with a lowercase letter or number, use only lowercase letters, numbers, and hyphens, and leave the final bucket name at 63 characters or fewer."
   }
 }

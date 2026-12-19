@@ -21,8 +21,9 @@ Before migration, create the state bucket and back up any existing local state:
 
 ```powershell
 copy terraform\terraform.tfstate terraform\terraform.tfstate.backup
+$env:TF_STATE_BUCKET = (terraform -chdir=bootstrap output -raw state_bucket_name)
 terraform -chdir=terraform init -migrate-state `
-  -backend-config="bucket=YOUR_STATE_BUCKET" `
+  -backend-config="bucket=$env:TF_STATE_BUCKET" `
   -backend-config="key=project/aws-infrastructure.tfstate" `
   -backend-config="region=us-east-1" `
   -backend-config="encrypt=true" `
