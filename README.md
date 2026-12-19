@@ -201,13 +201,13 @@ After apply, the workflow runs `terraform/scripts/validate-infrastructure.sh`. I
 
 The separate `userdata.sh` updates Amazon Linux, installs Nginx, enables it at boot, creates a responsive landing page, and starts Nginx. It does not print or store credentials.
 
-Open:
+Current deployment (workflow run [#9](https://github.com/prateekdz/AWS-Infrastructure-Automation-Using-Terraform-GitHub-Actions-/actions/runs/50465739008)):
 
 ```text
-http://ELASTIC_IP
+http://34.225.85.91
 ```
 
-Do not claim deployment success until this URL returns HTTP 200.
+The live URL returned HTTP 200 and passed the workflow's post-apply infrastructure validation on 2026-12-19. The Elastic IP may change if the infrastructure is destroyed and recreated.
 
 ## Security
 
@@ -219,10 +219,12 @@ Do not claim deployment success until this URL returns HTTP 200.
 - SSH is disabled by default.
 - The EC2 role has no AWS API permissions.
 - GitHub Actions authenticates by OIDC.
-- GitHub OIDC trust is restricted to the repository and deployment branch/environment.
+- Source GitHub OIDC trust is restricted to the repository and deployment branch/environment; this source change has not yet been applied to the AWS role.
 - The Terraform plan artifact is retained only for seven days.
 - The plan is applied only after environment approval.
 - `*.tfstate`, plan files, private keys, and environment files are ignored.
+- The bootstrap deployment policy still has broad permissions and is not least-privilege; review and scope it before production use.
+- The current production environment permits reviewer self-approval and administrator bypass; configure independent reviewers if required.
 
 ## Cost considerations
 
